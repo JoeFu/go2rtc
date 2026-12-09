@@ -115,6 +115,10 @@ func readRevisionTime() (revision, vcsTime string) {
 			// Format: 1.9.13+dev.753d661[.dirty]
 			// Compatible with "awesomeversion" and "packaging.version" from python.
 			// Version will be larger than the previous release, but smaller than the next release.
+			if revision == "" {
+				// built from a release's source without its repository (a patched build)
+				revision = "patched"
+			}
 			Version += "+dev." + revision
 		}
 	}
