@@ -43,6 +43,7 @@ type server struct {
 	proxyURL  string
 	setupID   string
 	stream    string // stream name from YAML
+	image     string // the stream a still is taken from: the same one, unless YAML names another
 }
 
 func (s *server) MarshalJSON() ([]byte, error) {
@@ -333,7 +334,7 @@ func (s *server) SetCharacteristic(conn net.Conn, aid uint8, iid uint64, value a
 func (s *server) GetImage(conn net.Conn, width, height int) []byte {
 	log.Trace().Str("stream", s.stream).Msgf("[homekit] get image width=%d height=%d", width, height)
 
-	stream := streams.Get(s.stream)
+	stream := streams.Get(s.image)
 	cons := magic.NewKeyframe()
 
 	if err := stream.AddConsumer(cons); err != nil {

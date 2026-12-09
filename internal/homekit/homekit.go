@@ -32,6 +32,9 @@ func Init() {
 			Model        string `yaml:"model"`
 			SerialNumber string `yaml:"serial_number"`
 			Firmware     string `yaml:"firmware"`
+			// The stream a still is taken from, where that is not the accessory's own: one
+			// whose picture is made by ffmpeg has a second stream that is the camera's own.
+			Image string `yaml:"image"`
 		} `yaml:"homekit"`
 	}
 	app.LoadConfig(&cfg)
@@ -75,8 +78,17 @@ func Init() {
 
 		srv := &server{
 			stream:   id,
+			image:    id,
 			pairings: conf.Pairings,
 			setupID:  setupID,
+		}
+
+		if conf.Image != "" {
+			if streams.Get(conf.Image) != nil {
+				srv.image = conf.Image
+			} else {
+				log.Warn().Msgf("[homekit] missing stream: %s, the stills of %s are its own", conf.Image, id)
+			}
 		}
 
 		srv.hap = &hap.Server{
