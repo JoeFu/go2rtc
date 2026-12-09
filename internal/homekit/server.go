@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -357,6 +358,24 @@ func calcName(name, seed string) string {
 	}
 	b := sha512.Sum512([]byte(seed))
 	return fmt.Sprintf("go2rtc-%02X%02X", b[0], b[2])
+}
+
+func calcValue(value, otherwise string) string {
+	if value != "" {
+		return value
+	}
+	return otherwise
+}
+
+// calcConfigNumber - the accessory's configuration number (c#): 1 as before when nothing about
+// the accessory is configured, else a number that changes when what is configured does, so a
+// controller that has the accessory already reads its information again.
+func calcConfigNumber(info ...string) string {
+	if strings.Join(info, "") == "" {
+		return "1"
+	}
+	b := sha512.Sum512([]byte(strings.Join(info, "\n")))
+	return strconv.Itoa(2 + (int(b[0])<<8|int(b[1]))%65534)
 }
 
 func calcDeviceID(deviceID, seed string) string {

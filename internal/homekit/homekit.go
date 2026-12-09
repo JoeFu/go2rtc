@@ -26,6 +26,12 @@ func Init() {
 			DevicePrivate string   `yaml:"device_private"`
 			CategoryID    string   `yaml:"category_id"`
 			Pairings      []string `yaml:"pairings"`
+			// What the Home app shows about the accessory; each has go2rtc's own value
+			// when it is left out.
+			Manufacturer string `yaml:"manufacturer"`
+			Model        string `yaml:"model"`
+			SerialNumber string `yaml:"serial_number"`
+			Firmware     string `yaml:"firmware"`
 		} `yaml:"homekit"`
 	}
 	app.LoadConfig(&cfg)
@@ -84,10 +90,10 @@ func Init() {
 			Name: name,
 			Port: uint16(api.Port),
 			Info: map[string]string{
-				hap.TXTConfigNumber: "1",
+				hap.TXTConfigNumber: calcConfigNumber(conf.Manufacturer, conf.Model, conf.SerialNumber, conf.Firmware),
 				hap.TXTFeatureFlags: "0",
 				hap.TXTDeviceID:     deviceID,
-				hap.TXTModel:        app.UserAgent,
+				hap.TXTModel:        calcValue(conf.Model, app.UserAgent),
 				hap.TXTProtoVersion: "1.1",
 				hap.TXTStateNumber:  "1",
 				hap.TXTStatusFlags:  hap.StatusNotPaired,
@@ -104,7 +110,13 @@ func Init() {
 			srv.proxyURL = url
 		} else {
 			// 2. Act as basic HomeKit camera
-			srv.accessory = camera.NewAccessory("AlexxIT", "go2rtc", name, "-", app.Version)
+			srv.accessory = camera.NewAccessory(
+				calcValue(conf.Manufacturer, "AlexxIT"),
+				calcValue(conf.Model, "go2rtc"),
+				name,
+				calcValue(conf.SerialNumber, "-"),
+				calcValue(conf.Firmware, app.Version),
+			)
 		}
 
 		host := srv.mdns.Host(mdns.ServiceHAP)
