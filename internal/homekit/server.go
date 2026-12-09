@@ -307,6 +307,9 @@ func (s *server) SetCharacteristic(conn net.Conn, aid uint8, iid uint64, value a
 				log.Warn().Msgf("[homekit] wrong config")
 				return
 			}
+			// What this controller asked for: when it shows no picture or plays no sound, this
+			// is where to look first.
+			log.Info().Str("stream", s.stream).Msgf("[homekit] viewer asks for %s", asked(&conf))
 
 			s.AddConn(consumer)
 
@@ -424,4 +427,23 @@ func calcCategoryID(categoryID string) string {
 		return categoryID
 	}
 	return hap.CategoryCamera
+}
+
+// asked - what a controller's stream request says, in a line.
+func asked(conf *camera.SelectedStreamConfiguration) string {
+	said := "video"
+	if attrs := conf.VideoCodec.VideoAttrs; len(attrs) > 0 {
+		said += fmt.Sprintf(" %dx%d@%d", attrs[0].Width, attrs[0].Height, attrs[0].Framerate)
+	}
+	if params := conf.VideoCodec.RTPParams; len(params) > 0 {
+		said += fmt.Sprintf(" %dkbps", params[0].MaxBitrate)
+	}
+	said += fmt.Sprintf(", audio codec=%d", conf.AudioCodec.CodecType)
+	if params := conf.AudioCodec.CodecParams; len(params) > 0 {
+		said += fmt.Sprintf(" channels=%d rate=%v packet=%vms", params[0].Channels, params[0].SampleRate, params[0].RTPTime)
+	}
+	if params := conf.AudioCodec.RTPParams; len(params) > 0 {
+		said += fmt.Sprintf(" %dkbps", params[0].MaxBitrate)
+	}
+	return said
 }

@@ -17,6 +17,8 @@ Everything here is MIT, as go2rtc is. The import path stays `github.com/AlexxIT/
 | A build from a source archive says `<version>+dev.patched` | It said `1.10.0+dev.` with nothing after the dot. N.I.A reads this to know which build it runs. | not proposed |
 | `xiaomi`: the cloud session is signed in again after a 401 | Mi Home cameras stopped connecting a few hours after go2rtc started, until it was started again. | pull request 2371 by zcmk123, open |
 | `homekit`: a warning when a viewer gets no picture or no preview image | The server returned without a word at any log level, and the Home app showed nothing. | not proposed |
+| `opus`: a packet sent to a HomeKit viewer is stamped with the time it holds; packets of 40 ms when the viewer asks for them | Every packet was stamped as 20 ms. A camera's own Opus in packets of 40 ms (Xiaomi) reached the Home app at half speed, which plays as no sound. A viewer asking for anything but 20 or 60 ms got the packets on the 48 kHz clock. | not proposed |
+| `homekit`: one line at `info` with what each viewer asks for (picture size, frame rate, bitrate; sound channels, rate, packet time) | When the Home app shows no picture or plays no sound, what it asked for is the first thing to know, and nothing said it. | not proposed |
 
 A change leaves this list when upstream has it.
 
