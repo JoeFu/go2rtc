@@ -312,6 +312,8 @@ func (s *server) SetCharacteristic(conn net.Conn, aid uint8, iid uint64, value a
 
 			stream := streams.Get(s.stream)
 			if err := stream.AddConsumer(consumer); err != nil {
+				// the Home app shows no picture and says nothing about why
+				log.Warn().Err(err).Str("stream", s.stream).Msg("[homekit] no picture for the viewer")
 				return
 			}
 
@@ -332,6 +334,7 @@ func (s *server) GetImage(conn net.Conn, width, height int) []byte {
 	cons := magic.NewKeyframe()
 
 	if err := stream.AddConsumer(cons); err != nil {
+		log.Warn().Err(err).Str("stream", s.stream).Msg("[homekit] no image for the viewer")
 		return nil
 	}
 
