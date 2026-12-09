@@ -19,6 +19,8 @@ Everything here is MIT, as go2rtc is. The import path stays `github.com/AlexxIT/
 | `homekit`: a warning when a viewer gets no picture or no preview image | The server returned without a word at any log level, and the Home app showed nothing. | not proposed |
 | `opus`: a packet sent to a HomeKit viewer is stamped with the time it holds; packets of 40 ms when the viewer asks for them | Every packet was stamped as 20 ms. A camera's own Opus in packets of 40 ms (Xiaomi) reached the Home app at half speed, which plays as no sound. A viewer asking for anything but 20 or 60 ms got the packets on the 48 kHz clock. | not proposed |
 | `homekit`: one line at `info` with what each viewer asks for (picture size, frame rate, bitrate; sound channels, rate, packet time) | When the Home app shows no picture or plays no sound, what it asked for is the first thing to know, and nothing said it. | not proposed |
+| `homekit`: `image` for an accessory, the stream its stills are taken from | A still was a keyframe of what the accessory plays. Where ffmpeg makes that picture, every still started a whole conversion, for every camera on the Home app's first screen every ten seconds, and the still was the conversion's first picture. Without the setting nothing changes. | not proposed |
+| `rtsp` server: `?start=keyframe` sends a viewer nothing of a picture before the first slice of a keyframe (the parameter sets right before it go with it) | A viewer that joins between two keyframes gets pictures it cannot decode. FFmpeg before 8.0 decodes an H.265 one anyway, against a grey picture, and what it then makes H.264 of is grey: the Home app's stills and the first seconds of its live view were. Without the parameter nothing changes. | not proposed |
 
 A change leaves this list when upstream has it.
 
@@ -40,7 +42,7 @@ A change leaves this list when upstream has it.
 ```sh
 go build -buildvcs=false -trimpath -o go2rtc . && ./go2rtc -version   # …+dev.patched
 go vet ./internal/homekit/ ./internal/xiaomi/ ./pkg/xiaomi/...
-go test ./internal/homekit/... ./pkg/hap/... ./internal/xiaomi/... ./pkg/xiaomi/...
+go test ./internal/homekit/... ./pkg/hap/... ./pkg/opus/ ./pkg/rtsp/ ./internal/xiaomi/... ./pkg/xiaomi/...
 ```
 
 N.I.A's own build then runs this go2rtc in a virtual machine with a camera that is not H.264,
