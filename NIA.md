@@ -1,0 +1,45 @@
+# The `nia` branch
+
+This is a fork of [AlexxIT/go2rtc](https://github.com/AlexxIT/go2rtc), kept for N.I.A, a home
+server that uses go2rtc to play a house's cameras and to show them in Apple's Home app. N.I.A
+builds its go2rtc from this branch.
+
+- `master` is upstream's `master`, untouched.
+- `nia` is an upstream release with the changes below on top. It is based on **v1.10.0**.
+
+Everything here is MIT, as go2rtc is. The import path stays `github.com/AlexxIT/go2rtc`.
+
+## What is different from upstream
+
+| Change | Why | Upstream |
+| --- | --- | --- |
+| `homekit`: `manufacturer`, `model`, `serial_number`, `firmware` for each accessory | The Home app said "AlexxIT", "go2rtc" and go2rtc's version about every camera. Without these settings nothing changes. | not proposed |
+| A build from a source archive says `<version>+dev.patched` | It said `1.10.0+dev.` with nothing after the dot. N.I.A reads this to know which build it runs. | not proposed |
+| `xiaomi`: the cloud session is signed in again after a 401 | Mi Home cameras stopped connecting a few hours after go2rtc started, until it was started again. | pull request 2371 by zcmk123, open |
+| `homekit`: a warning when a viewer gets no picture or no preview image | The server returned without a word at any log level, and the Home app showed nothing. | not proposed |
+
+A change leaves this list when upstream has it.
+
+## Rules
+
+- A change goes in only for something a person using N.I.A ran into, or for a feature N.I.A
+  uses. What N.I.A can do by writing go2rtc's configuration is done there instead.
+- Someone else's change (an open pull request upstream) is read in full before it is taken, is
+  one commit with its author as the commit's author, and says where it came from.
+- `nia` is never rebased or force-pushed: N.I.A's build names a commit of it. A new upstream
+  release is **merged** into `nia` (`git merge v1.11.0`), and the table above is gone through
+  again: what upstream now has is dropped in the merge.
+- The commit a published build was made from gets a tag `nia-<module version>` (for example
+  `nia-1.10.0-4`). Not `v…`: upstream's release workflow starts on those.
+
+## Checking a change
+
+```sh
+go build -buildvcs=false -trimpath -o go2rtc . && ./go2rtc -version   # …+dev.patched
+go vet ./internal/homekit/ ./internal/xiaomi/ ./pkg/xiaomi/...
+go test ./internal/homekit/... ./pkg/hap/... ./internal/xiaomi/... ./pkg/xiaomi/...
+```
+
+N.I.A's own build then runs this go2rtc in a virtual machine with a camera that is not H.264,
+shows it in HomeKit through N.I.A, pairs a second go2rtc as the HomeKit controller and reads
+what it receives: H.264 and Opus, or the build fails.
