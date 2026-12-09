@@ -20,6 +20,12 @@ type Consumer struct {
 	mu    sync.Mutex
 	start bool
 
+	// A video track names no parameter sets: the init segment is made when the first keyframe
+	// brings them, and written before that keyframe, once every track is known.
+	late     bool
+	ready    bool // WriteTo was called
+	lateDone bool
+
 	Rotate int `json:"-"`
 	ScaleX int `json:"-"`
 	ScaleY int `json:"-"`
@@ -73,6 +79,9 @@ func (c *Consumer) AddTrack(media *core.Media, _ *core.Codec, track *core.Receiv
 				if !h264.IsKeyframe(packet.Payload) {
 					return
 				}
+				if c.late && !c.writeLateInit(codec, packet.Payload) {
+					return
+				}
 				c.start = true
 			}
 
@@ -95,6 +104,9 @@ func (c *Consumer) AddTrack(media *core.Media, _ *core.Codec, track *core.Receiv
 		handler.Handler = func(packet *rtp.Packet) {
 			if !c.start {
 				if !h265.IsKeyframe(packet.Payload) {
+					return
+				}
+				if c.late && !c.writeLateInit(codec, packet.Payload) {
 					return
 				}
 				c.start = true
@@ -156,6 +168,10 @@ func (c *Consumer) AddTrack(media *core.Media, _ *core.Codec, track *core.Receiv
 		return errors.New(s)
 	}
 
+	if !hasSets(codec) {
+		c.late = true
+	}
+
 	c.muxer.AddTrack(codec)
 
 	handler.HandleRTP(track)
@@ -169,9 +185,30 @@ func (c *Consumer) WriteTo(wr io.Writer) (int64, error) {
 		c.start = true
 	}
 
-	init, err := c.muxer.GetInit()
+	if c.late {
+		c.mu.Lock()
+		c.ready = true
+		c.mu.Unlock()
+
+		return c.wr.WriteTo(wr)
+	}
+
+	init, err := c.init()
 	if err != nil {
 		return 0, err
+	}
+
+	if _, err = wr.Write(init); err != nil {
+		return 0, err
+	}
+
+	return c.wr.WriteTo(wr)
+}
+
+func (c *Consumer) init() ([]byte, error) {
+	init, err := c.muxer.GetInit()
+	if err != nil {
+		return nil, err
 	}
 
 	if c.Rotate != 0 {
@@ -181,9 +218,35 @@ func (c *Consumer) WriteTo(wr io.Writer) (int64, error) {
 		PatchVideoScale(init, c.ScaleX, c.ScaleY)
 	}
 
-	if _, err = wr.Write(init); err != nil {
-		return 0, err
+	return init, nil
+}
+
+// writeLateInit writes the init segment with the parameter sets this keyframe brings, and says
+// whether the keyframe can follow it. Not before WriteTo: a track may still be added.
+func (c *Consumer) writeLateInit(codec *core.Codec, keyframe []byte) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	if !c.ready {
+		return false
+	}
+	if c.lateDone {
+		return true
 	}
 
-	return c.wr.WriteTo(wr)
+	addSets(codec, keyframe)
+
+	init, err := c.init()
+	if err != nil {
+		return false
+	}
+
+	n, err := c.wr.Write(init)
+	if err != nil {
+		return false
+	}
+
+	c.Send += n
+	c.lateDone = true
+	return true
 }
