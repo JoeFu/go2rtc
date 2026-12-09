@@ -29,8 +29,9 @@ A change leaves this list when upstream has it.
 - `nia` is never rebased or force-pushed: N.I.A's build names a commit of it. A new upstream
   release is **merged** into `nia` (`git merge v1.11.0`), and the table above is gone through
   again: what upstream now has is dropped in the merge.
-- The commit a published build was made from gets a tag `nia-<module version>` (for example
-  `nia-1.10.0-4`). Not `v…`: upstream's release workflow starts on those.
+- N.I.A's build names the commit it is made from and checks the digest of that commit's
+  source archive; the build's files say which commit it was. No tags are needed for that, and
+  none are made here that start with `v`: upstream's release workflow starts on those.
 
 ## Checking a change
 
