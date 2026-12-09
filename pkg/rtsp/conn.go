@@ -36,6 +36,9 @@ type Conn struct {
 
 	URL *url.URL
 
+	// FromKeyframe: as a server, send a viewer nothing of a picture before a keyframe
+	FromKeyframe bool
+
 	// internal
 
 	auth        *tcp.Auth

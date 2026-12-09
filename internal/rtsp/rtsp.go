@@ -218,6 +218,10 @@ func tcpHandler(conn *rtsp.Conn) {
 				}
 			}
 
+			// A viewer that cannot do without one says so: ffmpeg, whose pictures of what
+			// came before the first keyframe are grey.
+			conn.FromKeyframe = query.Get("start") == "keyframe"
+
 			// will help to protect looping requests to same source
 			conn.Connection.Source = query.Get("source")
 
